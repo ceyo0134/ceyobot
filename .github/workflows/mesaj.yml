@@ -1,0 +1,30 @@
+name: Mesaj
+on:
+  workflow_dispatch:
+    inputs:
+      kanal:
+        required: true
+      mesaj:
+        required: true
+permissions: {}
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Gonder
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          # girdiler dosyadan okunur, loga yazilmaz
+          i = json.load(open(os.environ["GITHUB_EVENT_PATH"]))["inputs"]
+          assert i["kanal"].isdigit()
+          urllib.request.urlopen(urllib.request.Request(
+              f"https://discord.com/api/v10/channels/{i['kanal']}/messages",
+              data=json.dumps({"content": i["mesaj"][:2000]}).encode(),
+              headers={"Authorization": "Bot " + os.environ["DISCORD_TOKEN"],
+                       "Content-Type": "application/json",
+                       "User-Agent": "DiscordBot (https://github.com/ceyo0134/ceyobot, 1.0)"}))
+          PY
