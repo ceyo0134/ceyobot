@@ -1,18 +1,45 @@
 name: Bot denemesi
-on: workflow_dispatch
+on:
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: write
+concurrency:
+  group: ceyobot
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python bot.py
+      - name: Ses sureleri durumunu geri yukle
+        uses: actions/cache/restore@v4
+        with:
+          path: ses_durumu.json
+          key: ses-durumu-${{ github.run_id }}
+          restore-keys: ses-durumu-
+      - name: Botu 5.5 saat calistir
+        run: python bot.py
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           OWNER_ID: ${{ secrets.OWNER_ID }}
+          RUN_HOURS: "5.5"
+      - name: Ses sureleri durumunu kaydet
+        if: always() && hashFiles('ses_durumu.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: ses_durumu.json
+          key: ses-durumu-${{ github.run_id }}
+      - name: Botu yeniden baslat
+        if: always() && !cancelled()
+        run: |
+          sleep 20
+          gh workflow run test.yml --ref "${{ github.ref_name }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
