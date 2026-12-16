@@ -24,7 +24,19 @@ jobs:
           key: ses-durumu-${{ github.run_id }}
           restore-keys: ses-durumu-
       - name: Botu 5.5 saat calistir
-        run: python bot.py
+        # Bot 10 dakikadan kisa surede cokerse (ayar hatasi) dongu durur, yoksa yeniden baslar.
+        run: |
+          if [ -z "$DISCORD_TOKEN" ] || [ -z "$OWNER_ID" ]; then
+            echo "::error::DISCORD_TOKEN veya OWNER_ID secret'i bos. Settings > Secrets and variables > Actions'tan ekle."
+            exit 1
+          fi
+          start=$(date +%s)
+          python bot.py && exit 0
+          if [ $(( $(date +%s) - start )) -lt 600 ]; then
+            echo "::error::Bot hemen coktu, dongu durduruldu."
+            exit 1
+          fi
+          echo "::warning::Bot uzun calistiktan sonra coktu, yeniden baslatiliyor."
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           OWNER_ID: ${{ secrets.OWNER_ID }}
@@ -36,7 +48,7 @@ jobs:
           path: ses_durumu.json
           key: ses-durumu-${{ github.run_id }}
       - name: Botu yeniden baslat
-        if: always() && !cancelled()
+        if: success()
         run: |
           sleep 20
           gh workflow run test.yml --ref "${{ github.ref_name }}"
