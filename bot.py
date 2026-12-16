@@ -105,8 +105,20 @@ async def on_voice_state_update(member: discord.Member, before, after):
         e["join"] = time.time()
         e["awarded"] = 0
     elif after.channel is None:
+        joined = e["join"]
         e["join"] = None
         e["awarded"] = 0
+        save_state()
+        if joined is not None:
+            mins = int((time.time() - joined) // 60)
+            if mins >= 1:  # 1 dakikadan kisa girip cikmalarda mesaj atma
+                h, m = divmod(mins, 60)
+                sure = f"{h} saat {m} dakika" if h else f"{m} dakika"
+                await dm(
+                    member,
+                    f"**{member.guild.name}** sunucusunda sesten çıktın. Toplam **{sure}** seste kaldın. 👋",
+                )
+        return
     save_state()
 
 
